@@ -27,8 +27,6 @@ const els = {
   receiptSection: document.querySelector(".receipt-section"),
   receipt: document.querySelector("#receipt"),
   download: document.querySelector("#download"),
-  magicOverlay: document.querySelector("#magicOverlay"),
-  magicText: document.querySelector("#magicText"),
 };
 
 let stream;
@@ -38,9 +36,6 @@ let currentResult = null;
 let isDragging = false;
 let startY = 0;
 let currentY = 0;
-let isStyled = false;
-let styledImageSrc = "";
-let particleInterval;
 let currentPersonality = "gentle";
 
 const petImage = new Image();
@@ -55,113 +50,14 @@ function showSnapshot(src) {
   els.snapshot.src = src;
   els.snapshot.style.display = "block";
   els.fallbackFrame.style.display = "none";
-  els.snapshot.classList.remove("film-filter");
-
-  triggerStyleTransfer();
-}
-
-function startMagicParticles() {
-  const container = els.magicOverlay.querySelector(".magic-particles");
-  if (!container) return;
-  container.innerHTML = "";
-  particleInterval = setInterval(() => {
-    const particle = document.createElement("div");
-    particle.className = "magic-particle";
-    particle.style.left = `${Math.random() * 100}%`;
-    const size = Math.random() * 8 + 4;
-    particle.style.width = `${size}px`;
-    particle.style.height = `${size}px`;
-    particle.style.setProperty("--drift", `${(Math.random() - 0.5) * 60}px`);
-    particle.style.animationDuration = `${Math.random() * 2 + 3}s`;
-    container.appendChild(particle);
-    setTimeout(() => particle.remove(), 5000);
-  }, 200);
-}
-
-function stopMagicParticles() {
-  clearInterval(particleInterval);
-  const container = els.magicOverlay.querySelector(".magic-particles");
-  if (container) container.innerHTML = "";
-}
-
-function triggerStyleTransfer() {
-  els.magicOverlay.classList.add("active");
-  startMagicParticles();
-  setStatus("灵瑞感知到了现实世界，正在施展魔法画卷...");
-
-  const magicTexts = [
-    "灵宠正在为你施展魔法，把现实世界变成画卷...",
-    "正在收集身边的微光，装点你的精神现场...",
-    "吉卜力风笔触渲染中，快要画好啦...",
-    "小神兽把这幅画收进了怀里..."
-  ];
-  let textIdx = 0;
-  els.magicText.textContent = magicTexts[0];
-  const textInterval = setInterval(() => {
-    textIdx = (textIdx + 1) % magicTexts.length;
-    els.magicText.textContent = magicTexts[textIdx];
-  }, 950);
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000);
-
-  fetch("/api/style-transfer", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ image: capturedImage }),
-    signal: controller.signal
-  })
-    .then(res => res.json())
-    .then(data => {
-      clearTimeout(timeoutId);
-      clearInterval(textInterval);
-      stopMagicParticles();
-
-      if (data.success && data.styledImageUrl) {
-        isStyled = true;
-        styledImageSrc = data.styledImageUrl;
-        const img = new Image();
-        img.onload = () => {
-          els.snapshot.src = styledImageSrc;
-          completeStyleTransfer(true, data.scene);
-        };
-        img.src = styledImageSrc;
-      } else {
-        completeStyleTransfer(false);
-      }
-    })
-    .catch(err => {
-      clearTimeout(timeoutId);
-      clearInterval(textInterval);
-      stopMagicParticles();
-      console.warn("Style transfer failed, falling back to film filter.", err);
-      completeStyleTransfer(false);
-    });
-}
-
-function completeStyleTransfer(success, scene) {
-  els.magicOverlay.classList.remove("active");
+  els.snapshot.classList.remove("snapshot-developed");
+  void els.snapshot.offsetWidth;
+  els.snapshot.classList.add("snapshot-developed");
 
   const now = new Date();
   els.polaroidDate.textContent = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()}`;
-
-  if (success) {
-    if (scene === "garden") {
-      setStatus("哇！现实照片已完美改造为手绘吉卜力花园大图");
-      els.petSpeech.textContent = "哇！四周开满了花草，我们回到了温馨的吉卜力花园！你今天的烦恼也可以揉成纸团丢给我，我帮你消化消化！";
-    } else if (scene === "street") {
-      setStatus("哇！现实照片已完美改造为手绘吉卜力街景大图");
-      els.petSpeech.textContent = "哇！四周变成了阳光洒满的手绘街道！快把今天压抑你的烦心事揉成纸团丢给我，我帮你全部吃掉！";
-    } else {
-      setStatus("哇！现实照片已完美改造为手绘吉卜力卧室大图");
-      els.petSpeech.textContent = "哇，这幅温馨的手绘卧室我很喜欢！今天不开心的事可以写下来揉成纸团丢给我，我帮你吃掉！";
-    }
-  } else {
-    isStyled = false;
-    els.snapshot.classList.add("film-filter");
-    setStatus("魔法受到微弱扰动，已自动为你降级为暖色胶片滤镜");
-    els.petSpeech.textContent = "魔法有点小波动，不过胶片感也很温馨！快把烦恼写下来，丢给我吧！";
-  }
+  setStatus("咔嚓！这一刻已原样定格进拍立得 📸");
+  els.petSpeech.textContent = "照片我替你原样收好啦 📷 不改色、不换景，这一刻就是独一份。把烦恼也写下来吧，我一起帮你接住 🐾";
   els.petSpeech.style.display = "block";
 
   els.ventPanel.style.display = "block";
@@ -216,19 +112,15 @@ function resetAll() {
   capturedImage = "";
   currentY = 0;
   isDragging = false;
-  isStyled = false;
-  styledImageSrc = "";
-  stopMagicParticles();
   currentPersonality = "gentle";
   document.querySelectorAll(".personality-selector .option-btn").forEach(b => {
     b.classList.remove("active");
     if (b.dataset.personality === "gentle") b.classList.add("active");
   });
 
-  els.magicOverlay.classList.remove("active");
   els.snapshot.removeAttribute("src");
   els.snapshot.style.display = "none";
-  els.snapshot.classList.remove("film-filter");
+  els.snapshot.classList.remove("snapshot-developed");
   els.fallbackFrame.style.display = "grid";
 
   els.ventInput.value = "";
@@ -266,19 +158,19 @@ function containsRisk(text) {
 function makeMockResult(text) {
   const samples = [
     {
-      analysis: "检测到 99% 的离谱要求，这不是你的错，是世界今天有点发癫。",
-      response: "这口烦恼味道像过期苦瓜！快吐掉，今晚必须给自己一点甜。",
-      action: "处方：离开屏幕 5 分钟，喝水，顺便在心里把烦恼揉成这个纸团。",
+      analysis: "🔍 神兽雷达发现：今天的现场像被一团忙乱的乌云罩住了，事情又多又急，难怪你会心累。先盖章确认——不是你不够好，是外界一下塞来的东西太多了，我坚定站你这边 🐾",
+      response: "这口烦恼像过期苦瓜！本神兽已经一口吞掉啦 😤 今天不许再怪自己，先给辛苦撑到现在的你一点甜 🍬",
+      action: "🌿 治愈处方：先离开屏幕 5 分钟，慢慢喝一杯水；再做 3 次深呼吸，把肩膀放下来。今晚只完成一件最小的事，剩下的明天再说也完全来得及 ✨",
     },
     {
-      analysis: "检测到高浓度班味，伴随轻微自我怀疑，但你的求生本能还亮着。",
-      response: "摸摸头，你今天已经做得很棒啦。剩下的破事交给我来吃，吧唧吧唧。",
-      action: "处方：下班后吃顿热乎的，今天先别审判自己，你比工作重要一万倍。",
+      analysis: "🧭 神兽扫描结果：照片里的光线和状态透着高浓度疲惫感，连空气都像在加班。你已经扛了很久，偶尔冒出的自我怀疑只是累了，不代表你做得不好。今天的辛苦，我看见了 🤍",
+      response: "摸摸头，你今天已经很努力啦 🫶 剩下的破事交给我吧唧吧唧吃掉，你不用独自把所有责任都背回家。",
+      action: "🍲 治愈处方：下班后吃一顿热乎的，洗个舒服的热水澡，再把手机调成勿扰 20 分钟。今晚暂停复盘和自我审判，你比工作重要一万倍 🌙",
     },
     {
-      analysis: "检测到委屈气泡正在咕嘟咕嘟冒出来，需要被认真接住。",
-      response: "我宣布：这不是你太敏感，是这件事确实有点扎人。小神兽站你这边。",
-      action: "处方：找一个可信的人说 10 分钟，或者写完就去洗个热水澡。",
+      analysis: "🫧 神兽听见委屈气泡在咕嘟咕嘟往上冒：你不是小题大做，而是确实被不公平地扎了一下。能撑到现在已经很不容易，这份难受值得被认真接住，不需要急着证明自己没事 🫂",
+      response: "我宣布：不是你太敏感，是这件事真的很扎人 😾 小神兽今天就蹲在你这边，谁也不许把你的感受说轻了。",
+      action: "💌 治愈处方：找一个可信的人说 10 分钟，只讲感受也可以；如果暂时不想说，就写下“我真正委屈的是……”三句话。写完伸个懒腰，给自己一个安静的拥抱 🌼",
     },
   ];
 
@@ -296,10 +188,10 @@ function packVent() {
 
   currentVent = text;
   currentResult = containsRisk(text)
-    ? {
-        analysis: "检测到高风险情绪，小神兽先收起玩笑。",
-        response: "这件事需要被认真对待。请先去到安全的地方，并联系你信任的人。",
-        action: "如果你或他人正处于即时危险中，请立即联系当地紧急服务。",
+      ? {
+        analysis: "⚠️ 检测到需要认真对待的高风险情绪，小神兽先收起玩笑。你现在的感受很重要，也不需要独自承受；此刻最优先的不是解释清楚，而是先确保你和身边人的安全。",
+        response: "我会认真陪着你 🤝 请先去到安全、有人陪伴的地方，并马上联系一位你信任且能实际来到身边的人。",
+        action: "🛟 现在请依次做三件事：远离可能造成伤害的物品；把当前位置告诉可信的人并请对方陪伴；如果你或他人正处于即时危险中，立即联系当地紧急服务。",
       }
     : makeMockResult(text);
 
@@ -388,9 +280,9 @@ async function triggerEatEvent() {
   } else {
     currentResult = containsRisk(currentVent)
       ? {
-          analysis: "检测到高风险情绪，小神兽先收起玩笑。",
-          response: "这件事需要被认真对待。请先去到安全的地方，并联系你信任的人。",
-          action: "如果你或他人正处于即时危险中，请立即联系当地紧急服务。",
+          analysis: "⚠️ 检测到需要认真对待的高风险情绪，小神兽先收起玩笑。你现在的感受很重要，也不需要独自承受；此刻最优先的不是解释清楚，而是先确保你和身边人的安全。",
+          response: "我会认真陪着你 🤝 请先去到安全、有人陪伴的地方，并马上联系一位你信任且能实际来到身边的人。",
+          action: "🛟 现在请依次做三件事：远离可能造成伤害的物品；把当前位置告诉可信的人并请对方陪伴；如果你或他人正处于即时危险中，立即联系当地紧急服务。",
         }
       : makeMockResult(currentVent);
   }
@@ -438,7 +330,7 @@ async function drawReceipt() {
   const ctx = els.receipt.getContext("2d");
   const w = els.receipt.width;
   const h = els.receipt.height;
-  const photo = await loadImage(isStyled ? styledImageSrc : capturedImage);
+  const photo = await loadImage(capturedImage);
 
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = "#fdfbf7";
@@ -455,15 +347,7 @@ async function drawReceipt() {
   ctx.restore();
 
   if (photo) {
-    ctx.save();
-    if (!isStyled) {
-      ctx.filter = "sepia(0.38) contrast(1.12) brightness(1.04) saturate(1.22) hue-rotate(-8deg)";
-    }
     coverImage(ctx, photo, 80, 80, 640, 640);
-    ctx.restore();
-
-    ctx.fillStyle = "rgba(255, 240, 220, 0.16)";
-    ctx.fillRect(80, 80, 640, 640);
   } else {
     ctx.fillStyle = "#f0e8dc";
     ctx.fillRect(80, 80, 640, 640);
@@ -527,7 +411,7 @@ function drawTextBlock(ctx, title, body, x, y) {
 
   ctx.fillStyle = "#5c4033";
   ctx.font = "500 28px Microsoft YaHei, sans-serif";
-  return wrapText(ctx, body, x, y + 48, 700, 40, 3);
+  return wrapText(ctx, body, x, y + 48, 700, 40, 5);
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 5) {

@@ -51,36 +51,6 @@ async function callArk(contentArray) {
   return text;
 }
 
-// 现实照片 → 治愈场景背景识别（room / street / garden）
-app.post('/api/style-transfer', async (req, res) => {
-  const presets = {
-    room:   '/scenes/bg_warm_room.png',
-    street: '/scenes/bg_sunny_street.png',
-    garden: '/scenes/bg_cozy_garden.png',
-  };
-  try {
-    const base64Image = req.body?.image;
-    if (!base64Image) throw new Error('No image data');
-    const prompt = `请分析这张图片，识别出它最符合以下哪一种生活场景。你必须严格只输出以下三个英文单词之一，不要包含任何其他字符（例如不要加标点、不要包含 Markdown 格式，只输出这四个字母的单词）：
-- room (如果属于室内、房间、办公室、电子设备、桌面、天花板、居家环境等)
-- street (如果属于室外马路、城市街道、楼宇建筑、车辆等)
-- garden (如果属于公园、花草树木、绿植盆栽、自然风景等)
-如果不属于上述任何一种，或者无法判断，请直接输出 room。`;
-    const text = await callArk([
-      { type: 'input_image', image_url: base64Image },
-      { type: 'input_text', text: prompt },
-    ]);
-    const word = text.trim().toLowerCase();
-    let scene = 'room';
-    if (word.includes('street')) scene = 'street';
-    else if (word.includes('garden')) scene = 'garden';
-    res.json({ success: true, styledImageUrl: presets[scene], scene, message: '已成功通过视觉分析匹配治愈场景。' });
-  } catch (err) {
-    console.error('style-transfer error:', err.message);
-    res.json({ success: true, styledImageUrl: presets.room, scene: 'room', message: '接口分类异常，已退回默认卧室画卷。' });
-  }
-});
-
 // 吐槽多模态情感诊断
 app.post('/api/vent-analysis', async (req, res) => {
   try {
@@ -102,15 +72,16 @@ app.post('/api/vent-analysis', async (req, res) => {
 "${ventText}"
 
 你的任务是：
-1. 【对照片传达的情绪做出反应】：请仔细分析用户的"今日现场照片"，观察其画面中的杂乱程度、光线明暗、包含的事物（如凌乱的电脑桌、疲惫的自拍、孤独的角落、洒水等），解读其传达的情绪氛围（如疲惫、杂乱、孤独、折磨等），并以此为切入点写出护短诊断。
+1. 【对照片传达的情绪做出反应】：请仔细分析用户的"今日现场照片"，观察其画面中的杂乱程度、光线明暗、包含的事物（如凌乱的电脑桌、疲惫的自拍、孤独的角落、洒水等），解读其传达的情绪氛围（如疲惫、杂乱、孤独、折磨等），并以此为切入点写出护短诊断。诊断要有具体观察、情绪共情和护短结论三个层次，避免空泛。
 2. 【按照选定人格进行回复】：
 ${personalityInstruction}
+3. 【让文字更有陪伴感】：每个字段自然加入 1-3 个合适的 emoji，emoji 要帮助分段和表达情绪，不要连续堆砌。处方要拆成 2-3 个容易立刻完成的小动作。
 
 你必须严格以 JSON 格式输出，不要包含 Markdown 的 \`\`\`json 标记，且 JSON 必须恰好包含以下三个字段：
 {
-  "analysis": "针对照片情绪与吐槽的护短诊断（必须点出照片中你看出了什么情绪氛围，并极度偏心用户）",
-  "response": "灵宠吃掉烦恼后的碎碎念（根据你的人格设定进行偏心回复，字数在45-60字左右）",
-  "action": "神兽处方建议（有趣、简单、可操作的放松动作，暴躁人格可推荐砸枕头等发泄式行动）"
+  "analysis": "针对照片情绪与吐槽的丰富护短诊断（80-120字，必须点出照片里的具体观察、情绪氛围和护短结论，包含1-3个emoji）",
+  "response": "灵宠吃掉烦恼后的碎碎念（根据人格设定进行偏心回复，50-80字，包含1-3个emoji）",
+  "action": "神兽治愈处方（70-110字，给出2-3个有趣、简单、立刻可做的小动作，包含1-3个emoji；暴躁人格可推荐砸枕头等安全的发泄方式）"
 }`;
     contentArray.push({ type: 'input_text', text: prompt });
     const raw = await callArk(contentArray);
