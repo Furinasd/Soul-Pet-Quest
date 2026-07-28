@@ -33,6 +33,7 @@ let stream;
 let capturedImage = "";
 let currentVent = "";
 let currentResult = null;
+let currentAnalysisMode = "pending";
 let isDragging = false;
 let startY = 0;
 let currentY = 0;
@@ -109,6 +110,7 @@ function uploadImage(event) {
 function resetAll() {
   currentVent = "";
   currentResult = null;
+  currentAnalysisMode = "pending";
   capturedImage = "";
   currentY = 0;
   isDragging = false;
@@ -158,19 +160,19 @@ function containsRisk(text) {
 function makeMockResult(text) {
   const samples = [
     {
-      analysis: "🔍 神兽雷达发现：今天的现场像被一团忙乱的乌云罩住了，事情又多又急，难怪你会心累。先盖章确认——不是你不够好，是外界一下塞来的东西太多了，我坚定站你这边 🐾",
-      response: "这口烦恼像过期苦瓜！本神兽已经一口吞掉啦 😤 今天不许再怪自己，先给辛苦撑到现在的你一点甜 🍬",
-      action: "🌿 治愈处方：先离开屏幕 5 分钟，慢慢喝一杯水；再做 3 次深呼吸，把肩膀放下来。今晚只完成一件最小的事，剩下的明天再说也完全来得及 ✨",
+      analysis: `先不替你硬下结论。光看你写下的“${text.slice(0, 18)}${text.length > 18 ? "…" : ""}”，就知道这口气憋得不轻。照片这次没读成功，我不装作看见了；但你愿意把它说出来，已经是在给自己腾地方了。`,
+      response: "图片那边刚刚打了个喷嚏，但你的话我接住了。先别急着讲道理，今天可以偏心自己一点 🐾",
+      action: "把手机放下半分钟，慢慢呼气到肩膀松一点；然后只问自己：现在最想少做哪一件事？",
     },
     {
-      analysis: "🧭 神兽扫描结果：照片里的光线和状态透着高浓度疲惫感，连空气都像在加班。你已经扛了很久，偶尔冒出的自我怀疑只是累了，不代表你做得不好。今天的辛苦，我看见了 🤍",
-      response: "摸摸头，你今天已经很努力啦 🫶 剩下的破事交给我吧唧吧唧吃掉，你不用独自把所有责任都背回家。",
-      action: "🍲 治愈处方：下班后吃一顿热乎的，洗个舒服的热水澡，再把手机调成勿扰 20 分钟。今晚暂停复盘和自我审判，你比工作重要一万倍 🌙",
+      analysis: `我只能按你写的这句话来接：“${text.slice(0, 22)}${text.length > 22 ? "…" : ""}”。这次视觉识别没有给出可靠证据，所以我不会编你的表情和现场。单看这些字，你像是已经撑了一阵，才终于肯把那口气吐出来。`,
+      response: "好，先把这句话放我这儿。你不用马上振作，也不用把每件事都解释得很完整。",
+      action: "去喝两口温水，再把接下来十分钟里最不着急的那件事划掉。少做一点也算照顾自己 🌙",
     },
     {
-      analysis: "🫧 神兽听见委屈气泡在咕嘟咕嘟往上冒：你不是小题大做，而是确实被不公平地扎了一下。能撑到现在已经很不容易，这份难受值得被认真接住，不需要急着证明自己没事 🫂",
-      response: "我宣布：不是你太敏感，是这件事真的很扎人 😾 小神兽今天就蹲在你这边，谁也不许把你的感受说轻了。",
-      action: "💌 治愈处方：找一个可信的人说 10 分钟，只讲感受也可以；如果暂时不想说，就写下“我真正委屈的是……”三句话。写完伸个懒腰，给自己一个安静的拥抱 🌼",
+      analysis: `照片这回没能可靠识别，我只说有把握的：你特地写下“${text.slice(0, 20)}${text.length > 20 ? "…" : ""}”，说明这件事还在心里占位置。它未必需要立刻解决，但值得被认真听完。`,
+      response: "来，剩下那点没说出口的也可以先放在这里。我不催你变开心，只陪你把呼吸放慢一点。",
+      action: "用一句话补完“其实我最在意的是——”。写完就停，不分析，不批评自己 🫂",
     },
   ];
 
@@ -277,7 +279,9 @@ async function triggerEatEvent() {
 
   if (apiResult && apiResult.success && apiResult.data) {
     currentResult = apiResult.data;
+    currentAnalysisMode = "vision";
   } else {
+    currentAnalysisMode = containsRisk(currentVent) ? "safety" : "text-only";
     currentResult = containsRisk(currentVent)
       ? {
           analysis: "⚠️ 检测到需要认真对待的高风险情绪，小神兽先收起玩笑。你现在的感受很重要，也不需要独自承受；此刻最优先的不是解释清楚，而是先确保你和身边人的安全。",
@@ -291,13 +295,26 @@ async function triggerEatEvent() {
   els.petSpeech.style.display = "block";
   renderResult();
   await generateReceipt();
-  setStatus("吃掉啦，解忧拍立得已经生成");
+  if (currentAnalysisMode === "vision") {
+    setStatus(apiResult.vision?.relation === "contradictory"
+      ? "照片和你说的话有点对不上，被小神兽逮到啦 👀"
+      : "小神兽认真看过照片了，解忧拍立得已生成 📸");
+  } else if (currentAnalysisMode === "text-only") {
+    setStatus("视觉识别这次没接通，已明确切换为仅文字回应");
+  } else {
+    setStatus("安全提醒已生成，请先照顾好当下的自己");
+  }
 }
 
 function renderResult() {
   els.analysis.textContent = currentResult.analysis;
   els.action.textContent = currentResult.action;
-  els.sourceMaterial.textContent = `原料：${currentVent || "今天先放过自己。"}`;
+  const sourcePrefix = currentAnalysisMode === "vision"
+    ? "📸 已结合照片与文字"
+    : currentAnalysisMode === "text-only"
+      ? "⚠️ 本次仅按文字回应，未使用照片结论"
+      : "安全提醒";
+  els.sourceMaterial.textContent = `${sourcePrefix} · ${currentVent || "今天先放过自己。"}`;
   els.resultDivider.classList.add("visible");
   els.resultCopy.classList.add("visible");
 }

@@ -56,41 +56,80 @@ app.post('/api/vent-analysis', async (req, res) => {
   try {
     const { image, text: ventText, personality = 'gentle' } = req.body || {};
     if (!ventText) throw new Error('No vent text');
+    if (!image) throw new Error('No image data');
     const contentArray = [];
-    if (image) contentArray.push({ type: 'input_image', image_url: image });
+    contentArray.push({ type: 'input_image', image_url: image });
     const personalityInstruction = personality === 'grumpy'
       ? `【暴躁护短性格模式】：
-你现在极度暴躁、傲娇、毒舌但极其护短。当听到用户的委屈和槽点，直接炸毛！
-你会用吐槽火力全开、疯狂护短的口吻替用户撑腰，狠狠帮用户痛骂老板/他人/破烂世界（如："这老板是猪脑子吗？！"、"天呐这世界今天指定坏掉了，真欠揍！"、"看本神兽一爪子拍飞他们！"）。
-用这种暴躁、好笑、极其偏心的方式为用户疯狂出气，带来解压和治愈！`
+像一只嘴硬心软、会炸毛护主的小神兽。可以吐槽荒唐处境，但不要辱骂具体群体，也不要每句都吼叫。`
       : `【温柔治愈性格模式】：
-你极其温柔、贴心、善解人意、软萌治愈。
-你会用非常宠溺、温暖的语气轻声细语安慰用户，绝对护短地将所有过错归咎于外界，摸摸用户的头。
-常用"吧唧吧唧"、"摸摸毛"、"蹭蹭"等温柔语气词进行共情安慰。`;
-    const prompt = `你是一只护短、可爱且有灵性的灵宠（九尾）。
-当前有一张用户今天现场的照片（在输入图片中），以及用户对今天心烦事情的吐槽：
+像一只细心、亲近但不甜腻的小神兽。先说你真的看见了什么，再接住用户，不要无条件把一切错误都推给外界。`;
+    const prompt = `你是一只眼睛很尖、说话有灵气的九尾神兽。你正在玩一个“照片不会说谎”的互动。
+
+输入包含一张照片和一句用户自述：
 "${ventText}"
 
-你的任务是：
-1. 【对照片传达的情绪做出反应】：请仔细分析用户的"今日现场照片"，观察其画面中的杂乱程度、光线明暗、包含的事物（如凌乱的电脑桌、疲惫的自拍、孤独的角落、洒水等），解读其传达的情绪氛围（如疲惫、杂乱、孤独、折磨等），并以此为切入点写出护短诊断。诊断要有具体观察、情绪共情和护短结论三个层次，避免空泛。
-2. 【按照选定人格进行回复】：
-${personalityInstruction}
-3. 【让文字更有陪伴感】：每个字段自然加入 1-3 个合适的 emoji，emoji 要帮助分段和表达情绪，不要连续堆砌。处方要拆成 2-3 个容易立刻完成的小动作。
+【最重要的规则】
+- 照片是一手证据；用户自述可能真实，也可能在开玩笑、逞强或故意说反话。绝不能让文字替你决定照片里有什么。
+- 先不参考用户自述，独立列出照片中能直接看见的 2-4 个事实。人物表情要落实到眉眼、嘴角、姿态等可见线索；没有人物就不要编表情。
+- 再比较照片与自述是 consistent、contradictory 还是 uncertain。发现反差时要自然点破，例如嘴上说轻松，眉头和嘴角却明显紧绷；这正是节目的笑点。
+- 不要编造照片中没有的地点、声音、气味、事件或人物关系。不确定就直说不确定。
+- 禁止使用“检测到”“神兽雷达”“扫描结果”“高浓度班味”“处方如下”这些模板化开头。
 
-你必须严格以 JSON 格式输出，不要包含 Markdown 的 \`\`\`json 标记，且 JSON 必须恰好包含以下三个字段：
+【说话方式】
+${personalityInstruction}
+- 像在现场即兴接话，不写心理报告，不机械复述任务。
+- emoji 每段 0-2 个，放在真正有语气的地方，不要为了数量硬塞。
+- action 给一个顺手就能做的小动作即可；只有确实需要时才给第二个，不要固定编号三步。
+
+只输出以下 JSON，不要输出 Markdown：
 {
-  "analysis": "针对照片情绪与吐槽的丰富护短诊断（80-120字，必须点出照片里的具体观察、情绪氛围和护短结论，包含1-3个emoji）",
-  "response": "灵宠吃掉烦恼后的碎碎念（根据人格设定进行偏心回复，50-80字，包含1-3个emoji）",
-  "action": "神兽治愈处方（70-110字，给出2-3个有趣、简单、立刻可做的小动作，包含1-3个emoji；暴躁人格可推荐砸枕头等安全的发泄方式）"
+  "visualEvidence": ["照片里直接可见的事实1", "照片里直接可见的事实2"],
+  "expression": "happy|sad|angry|tired|neutral|uncertain",
+  "relation": "consistent|contradictory|uncertain",
+  "analysis": "自然点出照片细节以及它与自述一致或打架的地方；有反差就优先写出反差，不要套话",
+  "response": "九尾当场接住这件事的一句碎碎念，贴合所选性格",
+  "action": "一个自然、具体、现在就能做的舒缓动作"
 }`;
     contentArray.push({ type: 'input_text', text: prompt });
     const raw = await callArk(contentArray);
     const m = raw.trim().match(/\{[\s\S]*\}/);
     const json = JSON.parse(m ? m[0] : raw);
-    res.json({ success: true, data: json });
+    const validRelations = new Set(['consistent', 'contradictory', 'uncertain']);
+    const validExpressions = new Set(['happy', 'sad', 'angry', 'tired', 'neutral', 'uncertain']);
+    const evidence = Array.isArray(json.visualEvidence)
+      ? json.visualEvidence.filter(item => typeof item === 'string' && item.trim()).slice(0, 4)
+      : [];
+
+    if (
+      evidence.length < 2
+      || !validRelations.has(json.relation)
+      || !validExpressions.has(json.expression)
+      || !['analysis', 'response', 'action'].every(key => typeof json[key] === 'string' && json[key].trim())
+    ) {
+      throw new Error('Invalid grounded vision response');
+    }
+
+    res.json({
+      success: true,
+      data: {
+        analysis: json.analysis.trim(),
+        response: json.response.trim(),
+        action: json.action.trim(),
+      },
+      vision: {
+        evidence,
+        expression: json.expression,
+        relation: json.relation,
+      },
+    });
   } catch (err) {
     console.error('vent-analysis error:', err.message);
-    res.json({ success: false, error: err.message, message: '接口调用异常，已准备降级。' });
+    res.json({
+      success: false,
+      mode: 'text-only-fallback',
+      message: '视觉识别暂时没有返回可核验结果，本次仅按文字回应。',
+    });
   }
 });
 
