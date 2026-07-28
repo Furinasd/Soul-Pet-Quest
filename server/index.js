@@ -16,8 +16,12 @@ app.use(express.static(PUBLIC_DIR));
 
 // === 灵宠解忧馆 · 火山方舟（Doubao VLM）接入 ===
 const ARK_API = 'https://ark.cn-beijing.volces.com/api/v3/responses';
-const ARK_TOKEN = process.env.ARK_TOKEN || 'c417dfa6-cb3f-4280-bfe3-7dac4d457613';
+const ARK_TOKEN = process.env.ARK_TOKEN;
 const ARK_MODEL = process.env.ARK_MODEL || 'doubao-seed-2-0-pro-260215';
+
+if (!ARK_TOKEN) {
+  throw new Error('Missing ARK_TOKEN environment variable');
+}
 
 async function callArk(contentArray) {
   const r = await fetch(ARK_API, {
