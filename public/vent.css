@@ -20,6 +20,7 @@
 html,
 body {
   min-height: 100%;
+  width: 100%;
 }
 
 body {
@@ -27,6 +28,7 @@ body {
   display: flex;
   justify-content: center;
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--text-main);
   background-color: var(--bg-color);
   background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
@@ -52,10 +54,16 @@ button {
   width: 100%;
   max-width: 480px;
   min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 18px 18px 28px;
+  padding:
+    max(18px, env(safe-area-inset-top))
+    max(18px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom))
+    max(18px, env(safe-area-inset-left));
   overflow-x: hidden;
 }
 
@@ -87,12 +95,23 @@ button {
   transform: scale(0.96);
 }
 
+.shutter-button span {
+  width: 18px;
+  aspect-ratio: 1;
+  border: 2px solid var(--accent-deep);
+  border-radius: 50%;
+  background: var(--accent-color);
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
 .file-button input {
   display: none;
 }
 
 .polaroid-frame {
   position: relative;
+  width: calc(100% - 4px);
+  margin-inline: 2px;
   padding: 14px 14px 42px;
   border-radius: 5px;
   background: var(--card-bg);
@@ -122,11 +141,15 @@ button {
 .camera-feed,
 .snapshot {
   object-fit: cover;
-  filter: sepia(0.28) contrast(0.92) brightness(1.08) saturate(0.9);
+  image-orientation: from-image;
 }
 
 .snapshot {
   display: none;
+}
+
+.snapshot.snapshot-developed {
+  animation: snapshotDevelop 0.6s ease-out both;
 }
 
 .fallback-frame {
@@ -439,6 +462,7 @@ textarea::placeholder {
   color: var(--text-main);
   font-size: 15px;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .result-source {
@@ -533,142 +557,9 @@ canvas {
   }
 }
 
-/* 魔法显影遮罩样式 */
-.magic-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(253, 251, 247, 0.82);
-  backdrop-filter: blur(10px) saturate(1.2);
-  -webkit-backdrop-filter: blur(10px) saturate(1.2);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.5s cubic-bezier(0.25, 1, 0.5, 1);
-  text-align: center;
-  overflow: hidden;
-}
-
-.magic-overlay.active {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.magic-content {
-  position: relative;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  max-width: 280px;
-}
-
-.magic-sparkle {
-  font-size: 32px;
-  animation: spinGlow 3s linear infinite;
-  display: inline-block;
-}
-
-.magic-text {
-  margin: 0;
-  color: var(--text-main);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.5;
-  min-height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.magic-loader {
-  width: 100%;
-  height: 5px;
-  background: var(--soft-bg);
-  border-radius: 999px;
-  overflow: hidden;
-  border: 1px solid var(--border-color);
-}
-
-.magic-loader-bar {
-  width: 0%;
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent-color), var(--accent-deep));
-  border-radius: 999px;
-}
-
-.magic-overlay.active .magic-loader-bar {
-  animation: loaderGrow 3.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-}
-
-.magic-particles {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.magic-particle {
-  position: absolute;
-  bottom: -20px;
-  width: 8px;
-  height: 8px;
-  background: var(--accent-color);
-  border-radius: 50%;
-  opacity: 0.6;
-  filter: blur(1px);
-  animation: bubbleFloat 4s ease-in-out infinite;
-}
-
-/* 降级滤镜 */
-.snapshot.film-filter {
-  filter: sepia(0.38) contrast(1.12) brightness(1.04) saturate(1.22) hue-rotate(-8deg);
-}
-
 /* 渐显滑入动画 */
 .animate-slide-up {
   animation: slideUp 0.45s cubic-bezier(0.25, 1, 0.5, 1) forwards;
-}
-
-@keyframes spinGlow {
-  0% {
-    transform: rotate(0deg) scale(1);
-    filter: drop-shadow(0 0 4px var(--accent-color));
-  }
-  50% {
-    transform: rotate(180deg) scale(1.15);
-    filter: drop-shadow(0 0 10px var(--accent-deep));
-  }
-  100% {
-    transform: rotate(360deg) scale(1);
-    filter: drop-shadow(0 0 4px var(--accent-color));
-  }
-}
-
-@keyframes loaderGrow {
-  0% { width: 0%; }
-  100% { width: 100%; }
-}
-
-@keyframes bubbleFloat {
-  0% {
-    transform: translateY(0) translateX(0) scale(1);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.7;
-  }
-  90% {
-    opacity: 0.7;
-  }
-  100% {
-    transform: translateY(-300px) translateX(var(--drift, 30px)) scale(0.2);
-    opacity: 0;
-  }
 }
 
 @keyframes slideUp {
@@ -682,9 +573,26 @@ canvas {
   }
 }
 
+@keyframes snapshotDevelop {
+  0% {
+    opacity: 0.15;
+    filter: brightness(1.7);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+
 @media (max-width: 380px) {
   .app-container {
-    padding-inline: 12px;
+    gap: 14px;
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-left: max(12px, env(safe-area-inset-left));
+  }
+
+  .top-controls {
+    gap: 8px;
   }
 
   .icon-button {
@@ -692,7 +600,36 @@ canvas {
     font-size: 19px;
   }
 
+  .polaroid-frame {
+    padding: 10px 10px 38px;
+    transform: none;
+  }
+
+  .camera-view {
+    aspect-ratio: 4 / 5;
+  }
+
   .pet-container {
     width: 72%;
+  }
+
+  .speech-bubble {
+    width: min(128%, calc(100vw - 44px));
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .personality-selector {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .selector-options {
+    width: 100%;
+  }
+
+  .option-btn {
+    flex: 1;
+    padding-inline: 8px;
   }
 }

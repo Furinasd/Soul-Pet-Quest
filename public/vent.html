@@ -11,7 +11,7 @@
       <header class="top-controls" aria-label="照片控制">
         <button class="icon-button" id="backHome" type="button" title="返回主页" aria-label="返回主页">⌂</button>
         <button class="icon-button" id="startCamera" type="button" title="打开相机" aria-label="打开相机">📷</button>
-        <button class="icon-button" id="capture" type="button" title="定格瞬间" aria-label="定格瞬间">✨</button>
+        <button class="icon-button shutter-button" id="capture" type="button" title="按下快门" aria-label="按下快门"><span aria-hidden="true"></span></button>
         <label class="icon-button file-button" title="上传照片" aria-label="上传照片">
           📁
           <input id="upload" type="file" accept="image/*" />
@@ -23,16 +23,6 @@
         <div class="camera-view">
           <video id="camera" class="camera-feed" autoplay playsinline muted></video>
           <img id="snapshot" class="snapshot" alt="定格的现实照片" />
-          <div id="magicOverlay" class="magic-overlay">
-            <div class="magic-particles"></div>
-            <div class="magic-content">
-              <span class="magic-sparkle">✨</span>
-              <p class="magic-text" id="magicText">灵宠正在为你施展魔法，把现实世界变成画卷...</p>
-              <div class="magic-loader">
-                <div class="magic-loader-bar"></div>
-              </div>
-            </div>
-          </div>
           <div class="fallback-frame" id="fallbackFrame">
             <strong>今日精神现场</strong>
             <span>打开相机，或上传一张照片</span>
@@ -96,7 +86,7 @@
       </section>
 
       <section class="receipt-section" aria-label="解忧拍立得">
-        <canvas id="receipt" width="800" height="1620" aria-label="解忧拍立得图片"></canvas>
+        <canvas id="receipt" width="800" height="1780" aria-label="解忧拍立得图片"></canvas>
         <div class="share-actions">
           <a id="download" download="解忧拍立得.png">下载 PNG</a>
         </div>
