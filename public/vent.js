@@ -50,7 +50,14 @@ function setStatus(text) {
   els.status.textContent = text;
 }
 
+function stopCamera() {
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+  els.camera.srcObject = null;
+}
+
 function showSnapshot(src) {
+  stopCamera();
   capturedImage = src;
   els.snapshot.src = src;
   els.snapshot.style.display = "block";
@@ -92,7 +99,7 @@ function triggerStyleTransfer() {
   const magicTexts = [
     "灵宠正在为你施展魔法，把现实世界变成画卷...",
     "正在收集身边的微光，装点你的精神现场...",
-    "吉卜力风笔触渲染中，快要画好啦...",
+    "正在看看哪张插画和这里最像...",
     "小神兽把这幅画收进了怀里..."
   ];
   let textIdx = 0;
@@ -125,6 +132,7 @@ function triggerStyleTransfer() {
           els.snapshot.src = styledImageSrc;
           completeStyleTransfer(true, data.scene);
         };
+        img.onerror = () => completeStyleTransfer(false);
         img.src = styledImageSrc;
       } else {
         completeStyleTransfer(false);
@@ -147,20 +155,20 @@ function completeStyleTransfer(success, scene) {
 
   if (success) {
     if (scene === "garden") {
-      setStatus("哇！现实照片已完美改造为手绘吉卜力花园大图");
-      els.petSpeech.textContent = "哇！四周开满了花草，我们回到了温馨的吉卜力花园！你今天的烦恼也可以揉成纸团丢给我，我帮你消化消化！";
+      setStatus("已匹配花园插画");
+      els.petSpeech.textContent = "哇！四周开满了花草，我们回到了温馨的花园！你今天的烦恼也可以揉成纸团丢给我，我帮你消化消化！";
     } else if (scene === "street") {
-      setStatus("哇！现实照片已完美改造为手绘吉卜力街景大图");
+      setStatus("已匹配街景插画");
       els.petSpeech.textContent = "哇！四周变成了阳光洒满的手绘街道！快把今天压抑你的烦心事揉成纸团丢给我，我帮你全部吃掉！";
     } else {
-      setStatus("哇！现实照片已完美改造为手绘吉卜力卧室大图");
+      setStatus("已匹配卧室插画");
       els.petSpeech.textContent = "哇，这幅温馨的手绘卧室我很喜欢！今天不开心的事可以写下来揉成纸团丢给我，我帮你吃掉！";
     }
   } else {
     isStyled = false;
     els.snapshot.classList.add("film-filter");
-    setStatus("魔法受到微弱扰动，已自动为你降级为暖色胶片滤镜");
-    els.petSpeech.textContent = "魔法有点小波动，不过胶片感也很温馨！快把烦恼写下来，丢给我吧！";
+    setStatus("本轮未使用场景识别，已为原片加上暖色滤镜");
+    els.petSpeech.textContent = "这张照片我收下啦。把烦恼写下来，丢给我吧！";
   }
   els.petSpeech.style.display = "block";
 
@@ -175,6 +183,7 @@ async function startCamera() {
   }
 
   try {
+    stopCamera();
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: "environment" } },
       audio: false,
@@ -211,6 +220,8 @@ function uploadImage(event) {
 }
 
 function resetAll() {
+  stopCamera();
+  els.upload.value = "";
   currentVent = "";
   currentResult = null;
   capturedImage = "";
@@ -248,7 +259,7 @@ function resetAll() {
   els.resultCopy.classList.remove("visible");
   els.receiptSection.classList.remove("visible");
   els.download.removeAttribute("href");
-  els.analysis.textContent = "还没有纸团可以诊断。";
+  els.analysis.textContent = "还没收到你的纸团。";
   els.action.textContent = "等你投喂。";
 
   const now = new Date();
@@ -256,29 +267,29 @@ function resetAll() {
   els.sourceMaterial.textContent = "";
   els.resultDivider.classList.remove("visible");
 
-  setStatus("请先打开相机📷或上传照片📁来定格今天的精神现场");
+  setStatus("拍照或上传一张照片。启用模型时，照片和文字会发送给方舟。");
 }
 
 function containsRisk(text) {
   return /自杀|自残|杀人|弄死|报复|炸|血|死给|轻生|不想活/.test(text);
 }
 
-function makeMockResult(text) {
+function localReply(text) {
   const samples = [
     {
-      analysis: "检测到 99% 的离谱要求，这不是你的错，是世界今天有点发癫。",
+      analysis: "纸团我先收下了。今天忙了这么久，总该留一会儿给自己。",
       response: "这口烦恼味道像过期苦瓜！快吐掉，今晚必须给自己一点甜。",
-      action: "处方：离开屏幕 5 分钟，喝水，顺便在心里把烦恼揉成这个纸团。",
+      action: "离开屏幕 5 分钟，喝水，顺便在心里把烦恼揉成这个纸团。",
     },
     {
-      analysis: "检测到高浓度班味，伴随轻微自我怀疑，但你的求生本能还亮着。",
+      analysis: "今天的纸团有点沉。坐一会儿吧，我在这儿陪你。",
       response: "摸摸头，你今天已经做得很棒啦。剩下的破事交给我来吃，吧唧吧唧。",
-      action: "处方：下班后吃顿热乎的，今天先别审判自己，你比工作重要一万倍。",
+      action: "下班后吃顿热乎的，今天先别审判自己，你比工作重要一万倍。",
     },
     {
-      analysis: "检测到委屈气泡正在咕嘟咕嘟冒出来，需要被认真接住。",
+      analysis: "这件事写下来，已经有个地方可以放了。你想多说几句，我也愿意听。",
       response: "我宣布：这不是你太敏感，是这件事确实有点扎人。小神兽站你这边。",
-      action: "处方：找一个可信的人说 10 分钟，或者写完就去洗个热水澡。",
+      action: "找一个可信的人说 10 分钟，或者写完就去洗个热水澡。",
     },
   ];
 
@@ -301,7 +312,7 @@ function packVent() {
         response: "这件事需要被认真对待。请先去到安全的地方，并联系你信任的人。",
         action: "如果你或他人正处于即时危险中，请立即联系当地紧急服务。",
       }
-    : makeMockResult(text);
+    : localReply(text);
 
   els.ventPanel.classList.remove("animate-slide-up");
   els.ventPanel.style.display = "none";
@@ -374,7 +385,7 @@ async function triggerEatEvent() {
 
   const [apiResult] = await Promise.all([
     analysisPromise.catch(err => {
-      console.warn("VLM vent analysis request failed, falling back to mock.", err);
+      console.warn("Using a local reply because the model request failed.", err);
       return { success: false };
     }),
     new Promise((resolve) => window.setTimeout(resolve, 1500))
@@ -383,7 +394,10 @@ async function triggerEatEvent() {
   els.digestion.classList.remove("active");
   els.petNode.classList.remove("eating");
 
-  if (apiResult && apiResult.success && apiResult.data) {
+  const fromModel = apiResult?.success && ["analysis", "response", "action"].every(
+    key => typeof apiResult.data?.[key] === "string" && apiResult.data[key].trim()
+  );
+  if (fromModel) {
     currentResult = apiResult.data;
   } else {
     currentResult = containsRisk(currentVent)
@@ -392,14 +406,14 @@ async function triggerEatEvent() {
           response: "这件事需要被认真对待。请先去到安全的地方，并联系你信任的人。",
           action: "如果你或他人正处于即时危险中，请立即联系当地紧急服务。",
         }
-      : makeMockResult(currentVent);
+      : localReply(currentVent);
   }
 
   els.petSpeech.textContent = currentResult.response;
   els.petSpeech.style.display = "block";
   renderResult();
   await generateReceipt();
-  setStatus("吃掉啦，解忧拍立得已经生成");
+  setStatus(fromModel ? "解忧拍立得已生成 · 模型回应" : "解忧拍立得已生成 · 本地文字回应");
 }
 
 function renderResult() {
@@ -473,12 +487,7 @@ async function drawReceipt() {
   }
 
   if (petImage.complete && petImage.naturalWidth > 0) {
-    ctx.save();
     ctx.drawImage(petImage, 250, 470, 300, 300);
-    ctx.globalCompositeOperation = 'source-atop';
-    ctx.fillStyle = 'rgba(255, 160, 122, 0.1)';
-    ctx.fillRect(250, 470, 300, 300);
-    ctx.restore();
   }
 
   ctx.fillStyle = "#5c4033";
@@ -501,8 +510,8 @@ async function drawReceipt() {
   ctx.setLineDash([]);
 
   let y = 958;
-  y = drawTextBlock(ctx, "灵宠护短诊断：", currentResult.analysis, 50, y);
-  y = drawTextBlock(ctx, "神兽治愈处方：", currentResult.action, 50, y + 20);
+  y = drawTextBlock(ctx, "九尾的回信", currentResult.analysis, 50, y);
+  y = drawTextBlock(ctx, "给自己几分钟", currentResult.action, 50, y + 20);
 
   ctx.fillStyle = "#a08c7f";
   ctx.font = "700 22px Microsoft YaHei, sans-serif";

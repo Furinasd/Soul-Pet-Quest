@@ -19,13 +19,16 @@ const ARK_API = 'https://ark.cn-beijing.volces.com/api/v3/responses';
 const ARK_TOKEN = process.env.ARK_TOKEN;
 const ARK_MODEL = process.env.ARK_MODEL || 'doubao-seed-2-0-pro-260215';
 
-if (!ARK_TOKEN) {
-  throw new Error('Missing ARK_TOKEN environment variable');
-}
+// Keep the local photo and NPC flows available without a model account.
+app.post(['/api/style-transfer', '/api/vent-analysis'], (req, res, next) => {
+  if (ARK_TOKEN) return next();
+  res.status(503).json({ success: false, mode: 'local', message: '未配置视觉服务，使用本地效果。' });
+});
 
 async function callArk(contentArray) {
   const r = await fetch(ARK_API, {
     method: 'POST',
+    signal: AbortSignal.timeout(12000),
     headers: {
       Authorization: `Bearer ${ARK_TOKEN}`,
       'Content-Type': 'application/json',
@@ -76,8 +79,8 @@ app.post('/api/style-transfer', async (req, res) => {
     else if (word.includes('garden')) scene = 'garden';
     res.json({ success: true, styledImageUrl: presets[scene], scene, message: '已成功通过视觉分析匹配治愈场景。' });
   } catch (err) {
-    console.error('style-transfer error:', err.message);
-    res.json({ success: true, styledImageUrl: presets.room, scene: 'room', message: '接口分类异常，已退回默认卧室画卷。' });
+    console.error('style-transfer error:', err.name);
+    res.status(502).json({ success: false, message: '场景识别不可用，保留原片并使用本地滤镜。' });
   }
 });
 
@@ -118,8 +121,8 @@ ${personalityInstruction}
     const json = JSON.parse(m ? m[0] : raw);
     res.json({ success: true, data: json });
   } catch (err) {
-    console.error('vent-analysis error:', err.message);
-    res.json({ success: false, error: err.message, message: '接口调用异常，已准备降级。' });
+    console.error('vent-analysis error:', err.name);
+    res.status(502).json({ success: false, message: '模型回应不可用，改用本地文字。' });
   }
 });
 
@@ -155,13 +158,9 @@ app.post('/api/guess', (req, res) => {
 });
 app.get('/api/ending', (_, res) => res.json({ dialog: ENDING_DIALOG, text: ENDING_TEXT }));
 
-const PORT = process.env.PORT || 8000;
-
-// 在本地开发环境（非 Vercel）下启动端口监听
-if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.log(`✦ 灵宠寻踪 server running at http://localhost:${PORT}`);
-    console.log(`  API:   http://localhost:${PORT}/api/npcs`);
+if (process.argv[1] === import.meta.filename && !process.env.VERCEL) {
+  const server = app.listen(Number(process.env.PORT || 8000), '127.0.0.1', () => {
+    console.log(`灵宠寻踪  http://127.0.0.1:${server.address().port}/  ${ARK_TOKEN ? '已配置视觉服务' : '本地模式'}`);
   });
 }
 

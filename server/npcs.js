@@ -1,7 +1,7 @@
 // 灵宠寻踪 V1：3 位居民 — 人灵 / 杯灵 / 椅灵
 // 线索都指向同一个谜底：「微笑」
 
-export const NPCS = {
+const residents = {
   // 人灵 — coco-ssd 的 "person"
   'person': {
     emoji: '🧑', name: '人灵', mood: '😊',
@@ -20,14 +20,6 @@ export const NPCS = {
     ],
     clue: '能带来好心情',
   },
-  'wine glass': {
-    emoji: '🥤', name: '杯灵', mood: '😋',
-    lines: [
-      '每天早晨，我都会见到它。',
-      '有些人看到它后，一整天都会心情很好。',
-    ],
-    clue: '能带来好心情',
-  },
   // 椅灵 — "chair" / "couch"
   'chair': {
     emoji: '🪑', name: '椅灵', mood: '🤗',
@@ -37,22 +29,13 @@ export const NPCS = {
     ],
     clue: '表达友善',
   },
-  'couch': {
-    emoji: '🪑', name: '椅灵', mood: '🤗',
-    lines: [
-      '当朋友见面时，它经常出现。',
-      '有时候不用说话，它也能表达善意。',
-    ],
-    clue: '表达友善',
-  },
 };
 
-// 摄像头不可用时的备选投放（同样限制 3 类）
-export const FALLBACK_NPCS = [
-  { class: 'person', emoji: '🧑', name: '人灵', mood: '😊', clue: '与开心有关',     lines: NPCS.person.lines },
-  { class: 'cup',    emoji: '🥤', name: '杯灵', mood: '😋', clue: '能带来好心情', lines: NPCS.cup.lines },
-  { class: 'chair',  emoji: '🪑', name: '椅灵', mood: '🤗', clue: '表达友善',     lines: NPCS.chair.lines },
-];
+// 同一位居民只贡献一条线索，识别标签和无相机场景共用这张表。
+export const FALLBACK_NPCS = Object.entries(residents).map(([key, npc]) => ({ class: key, ...npc }));
+export const NPCS = Object.fromEntries(FALLBACK_NPCS.map(npc => [npc.class, npc]));
+NPCS['wine glass'] = NPCS.cup;
+NPCS.couch = NPCS.chair;
 
 export function dialogFor(npc) {
   return npc.lines;

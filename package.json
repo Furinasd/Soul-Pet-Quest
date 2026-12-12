@@ -1,14 +1,23 @@
 {
   "name": "soul-pet-quest",
-  "version": "0.1.0",
-  "description": "灵宠寻踪 — Web AR 解谜游戏全栈 MVP",
+  "version": "0.2.0",
+  "description": "灵宠寻踪 · 浏览器 AR 线索解谜与赛博拍立得",
   "main": "server/index.js",
   "type": "module",
   "scripts": {
-    "start": "node --env-file=.env.local server/index.js",
-    "dev": "node --env-file=.env.local --watch server/index.js"
+    "start": "node --env-file-if-exists=.env.local server/index.js",
+    "dev": "node --env-file-if-exists=.env.local --watch server/index.js",
+    "test": "node --check public/app.js && node --check public/vent.js && node --test",
+    "test:browser": "node qa/browser.mjs"
   },
   "dependencies": {
     "express": "^4.19.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.9.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
   }
 }
