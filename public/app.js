@@ -33,7 +33,6 @@ const state = {
   ended: false,
   bubbleOpen: false,
   /** 收到的线索 chip：{name, text} 数组 */
-  collectedClues: [],
   /** 已经对话过的 NPC class 集合（避免重复加 chip） */
   visitedClasses: new Set(),
   /** 当前场景中的可点击物体 */
@@ -131,21 +130,29 @@ function showStatus(text, dur = 3500) {
 // ============== 识别（COCO-SSD）==============
 let cocoModel = null;
 
+// 加载识别库前，首页、无相机模式和拍立得可以独立运行。
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('无法加载识别库'));
+    script.src = src;
+    document.head.append(script);
+  });
+}
+
 async function loadModel() {
   if (cocoModel) return true;
-  if (typeof cocoSsd === 'undefined') {
-    $('scan-text').innerHTML = '❌ 识别模型未加载<br><span style="font-size:12px">（CDN 不可达，将进入随机模式）</span>';
-    await sleep(1500);
-    return false;
-  }
   try {
-    $('scan-text').innerHTML = '正在召唤识别之灵...<br><span style="font-size:12px;opacity:.8">首次加载约 3–8 秒</span>';
+    $('scan-text').textContent = '正在加载物品识别…';
+    if (!window.tf) await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js');
+    if (!window.cocoSsd) await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
     cocoModel = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
     state.hasModel = true;
     return true;
   } catch (e) {
     console.warn('模型加载失败：', e);
-    $('scan-text').innerHTML = '❌ 模型加载失败<br><span style="font-size:12px">' + (e.message || '') + '</span>';
+    $('scan-text').textContent = '识别暂时不可用，改用随机场景。';
     await sleep(1500);
     return false;
   }
@@ -248,8 +255,9 @@ async function liveDetect(durationMs = 4500) {
     for (const d of dets) {
       if (d.score < 0.3) continue;
       if (!state.npcs[d.class]) continue;
-      const prev = agg.get(d.class);
-      if (!prev || d.score > prev.score) agg.set(d.class, d);
+      const resident = state.npcs[d.class].class;
+      const prev = agg.get(resident);
+      if (!prev || d.score > prev.score) agg.set(resident, d);
     }
     drawDetections(canvas, ctx, dets, video);
 
@@ -344,7 +352,7 @@ function placeFallbackObjects() {
     const w = 120, h = 120;
     do {
       x = 40 + Math.random() * (W - 80 - w);
-      y = 100 + Math.random() * (H - 240 - h);
+      y = 168 + Math.random() * Math.max(0, H - 320 - h);
       tries++;
     } while (tries < 60 && taken.some(t => Math.hypot(t.x - x, t.y - y) < 130));
     taken.push({ x, y });
@@ -475,18 +483,18 @@ async function onObjectTap(obj) {
 
   obj.hitZoneEl.classList.add('collected');
 
-  const isNew = !state.visitedClasses.has(obj.class);
+  const resident = obj.npc.class;
+  const isNew = !state.visitedClasses.has(resident);
   if (isNew) {
-    state.visitedClasses.add(obj.class);
+    state.visitedClasses.add(resident);
     state.clues = state.visitedClasses.size;
-    state.collectedClues.push({ name: obj.npc.name, text: obj.npc.clue });
     updateProgress();
     updateGuessButton();
     if (state.sessionId) {
       try {
         const storedClues = JSON.parse(localStorage.getItem('soul_pet_clues') || '[]');
-        if (!storedClues.includes(obj.class)) {
-          storedClues.push(obj.class);
+        if (!storedClues.includes(resident)) {
+          storedClues.push(resident);
           localStorage.setItem('soul_pet_clues', JSON.stringify(storedClues));
         }
       } catch (e) {
@@ -531,19 +539,14 @@ function openGuessPanel() {
   if (state.bubbleOpen || state.ended) return;
   closeBubble();
   const panel = $('guess-panel');
-  const ALL = [
-    { name: '人灵', text: '与开心有关' },
-    { name: '杯灵', text: '能带来好心情' },
-    { name: '椅灵', text: '表达友善' },
-  ];
   const list = $('guess-clues');
   list.innerHTML = '';
-  ALL.forEach(c => {
-    const has = state.collectedClues.some(x => x.text === c.text);
+  state.fallbackNpcs.forEach(c => {
+    const has = state.visitedClasses.has(c.class);
     const li = document.createElement('div');
     li.className = 'clue-item' + (has ? ' got' : ' missing');
     li.innerHTML = has
-      ? `<span class="tick">✓</span><span class="ct"><b>${c.name}：</b>${c.text}</span>`
+      ? `<span class="tick">✓</span><span class="ct"><b>${c.name}：</b>${c.clue}</span>`
       : `<span class="tick">?</span><span class="ct missing-text">（未获得 — ${c.name}）</span>`;
     list.appendChild(li);
   });
@@ -589,6 +592,8 @@ async function submitGuess() {
 async function triggerEnding() {
   if (state.ended) return;
   state.ended = true;
+  stopTimer();
+  $('video').srcObject?.getTracks().forEach(track => track.stop());
   closeBubble();
   document.querySelectorAll('.hit-zone').forEach(z => z.remove());
   $('rescan-btn').style.display = 'none';

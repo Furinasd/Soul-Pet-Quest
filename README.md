@@ -1,157 +1,55 @@
-# 灵宠寻迹（Soul Pet Quest）
+# 灵宠寻踪 · Soul Pet Quest
 
-一个结合浏览器摄像头、轻量 AR 识别和多模态 AI 的 Web 互动体验 MVP。用户可以在现实环境中寻找“灵宠”，也可以拍照并倾诉当天的烦恼，由灵宠生成一份带有插画感的解忧结果。
+一只九尾，两种和现实世界打交道的玩法。**捉迷藏**把桌边的杯子、椅子和人变成线索。**赛博拍立得**让你把一句烦恼揉成纸团，弹给九尾，拿回一张可以保存的照片。
 
-## 项目定位
+[玩捉迷藏](https://soul-pet-quest.vercel.app/) · [直达赛博拍立得](https://soul-pet-quest.vercel.app/vent.html) · [版本说明](CHANGELOG.md) · [原片实验 #2](https://github.com/Furinasd/Soul-Pet-Quest/pull/2)
 
-项目包含两条主要体验链路：
+<p>
+  <img src="docs/screenshots/home.png" width="30%" alt="灵宠解忧馆的两个入口">
+  <img src="docs/screenshots/clues.png" width="30%" alt="与人灵、杯灵和椅灵对话后收集到的三条线索">
+  <img src="docs/screenshots/polaroid.png" width="32.4%" alt="用测试图生成的九尾拍立得">
+</p>
 
-1. **捉迷藏模式**：调用浏览器摄像头和 COCO-SSD 识别常见物体，为物体叠加灵宠、对话和线索，完成寻找灵宠的互动任务。
-2. **表情分析模式**：拍摄或上传照片，输入一段倾诉文本，选择灵宠性格，由 Doubao VLM 生成分析、回应和可执行的放松建议，并通过 Canvas 生成可下载的“解忧拍立得”。
+上图来自本分支的本地运行。线上地址跟随生产部署，旧菜单里「表情分析」对应拍立得。试拍可以用风景照片和虚构句子，先别放入人脸、住址等私人信息。
 
-AI 仅用于理解输入和生成文案；场景映射、交互流程、NPC 配置和本地降级结果由程序控制。
+## 五分钟拆开试玩
 
-## 技术栈
+需要 Node.js 22.9+ 和 npm。默认无需模型账号。
 
-- 前端：原生 HTML、CSS、JavaScript、Canvas
-- 识别：TensorFlow.js、COCO-SSD（浏览器端加载）
-- 服务端：Node.js、Express 4
-- 多模态模型：火山方舟 / Doubao VLM
-- 部署：Vercel（通过 `vercel.json` 将 API 和静态资源分流）
-- 状态：MVP 阶段，暂无数据库，主要状态保存在浏览器页面中
-
-## 目录结构
-
-```text
-mood/
-├─ api/
-│  └─ index.js              # Vercel Serverless 入口
-├─ public/
-│  ├─ index.html             # 捉迷藏模式入口
-│  ├─ app.js                 # AR 识别、任务流程和 NPC 互动
-│  ├─ styles.css             # 捉迷藏模式样式与动画
-│  ├─ vent.html              # 表情分析模式入口
-│  ├─ vent.js                # 拍照、倾诉、AI 结果和 Canvas 生成
-│  ├─ vent.css               # 表情分析模式样式
-│  ├─ characters/            # 灵宠素材
-│  ├─ scenes/                # 场景背景素材
-│  └─ videos/                # 页面视频素材
-├─ server/
-│  ├─ index.js               # Express 服务、静态资源和 AI API
-│  └─ npcs.js                # NPC、对话、谜题和结局配置
-├─ TEXT-EMOTION-VISUAL-PARAMETER-PIPELINE.md
-│                             # 情绪语义到视觉参数的设计说明
-├─ package.json
-└─ vercel.json
-```
-
-## 本地运行
-
-### 环境要求
-
-- Node.js 20.6 或更高版本（项目使用 Node 的 `--env-file` 参数）
-- npm
-- 如需使用 AI 功能，需要可访问火山方舟 API 的 `ARK_TOKEN`
-
-### 安装依赖
-
-```bash
-npm install
-```
-
-### 配置环境变量
-
-在项目根目录创建 `.env.local`：
-
-```env
-ARK_TOKEN=你的火山方舟访问令牌
-ARK_MODEL=doubao-seed-2-0-pro-260215
-PORT=8000
-```
-
-`.env.local` 已加入 Git 忽略规则，不应提交到仓库。
-
-### 启动开发服务
-
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-或使用普通启动模式：
-
-```bash
-npm start
-```
-
-启动后访问：
-
-- 首页：<http://localhost:8000/>
-- 表情分析模式：<http://localhost:8000/vent.html>
-- NPC API：<http://localhost:8000/api/npcs>
-
-首次使用捉迷藏模式时，浏览器可能请求摄像头权限。拒绝权限时，页面会使用降级背景继续运行基础流程。
-
-## API 概览
-
-| 方法 | 路径 | 用途 |
+| 打开 | 试一次 | 可以复用的部分 |
 | --- | --- | --- |
-| `GET` | `/api/npcs` | 获取 NPC 元数据和降级配置 |
-| `GET` | `/api/dialog/:class` | 获取指定物体类别对应的 NPC 对话 |
-| `GET` | `/api/intro` | 获取开场对话 |
-| `GET` | `/api/riddle` | 获取最终谜题 |
-| `POST` | `/api/guess` | 提交谜题答案，JSON body 为 `{ "answer": "..." }` |
-| `GET` | `/api/ending` | 获取结局对话和结局文案 |
-| `POST` | `/api/style-transfer` | 根据图片识别 `room`、`street` 或 `garden` 场景 |
-| `POST` | `/api/vent-analysis` | 根据图片、倾诉文本和性格生成解忧结果 |
+| [首页](http://127.0.0.1:8000/) → 捉迷藏模式 | 对准桌椅，或拒绝摄像头使用随机场景。点亮居民，点气泡读完对话，按线索猜谜 | 物体框与屏幕映射、可点击区域、三位居民的对话与线索 |
+| [赛博拍立得](http://127.0.0.1:8000/vent.html) | 上传照片，写一句话，点「揉成纸团」，下拉再松手。点「下载 PNG」保存成片 | 文件上传与相机取景、纸团手势、Canvas 排版与导出 |
 
-表情分析接口的请求字段为：
+开发服务默认仅监听本机。可通过 `PORT` 改端口。摄像头需要浏览器授权，在其他设备上调试请使用 HTTPS。改服务端可用 `npm run dev` 自动重启，改页面后刷新即可。
 
-```json
-{
-  "image": "data:image/jpeg;base64,...",
-  "text": "今天有点累，事情很多。",
-  "personality": "gentle"
-}
-```
+## 复用路线
 
-其中 `image` 可选，`text` 必填，`personality` 支持 `gentle` 和 `grumpy`。
+**把一件物品变成角色。** [server/npcs.js](server/npcs.js) 定义居民、对话、谜题和结局。浏览器按需加载 TensorFlow.js 和 COCO-SSD，识别画面后由 [public/app.js](public/app.js) 的 `getVideoMapper` 与 `createHitZone` 定位角色。杯子和酒杯共用杯灵，椅子和沙发共用椅灵。相机不可用时，`placeFallbackObjects` 从同一份配置取角色。要换谜底，记得同步检查页面中的反馈文案和离线猜谜分支。
 
-## 降级与失败处理
+**单独拿走拍立得。** 从 [vent.html](public/vent.html)、[vent.css](public/vent.css)、[vent.js](public/vent.js) 和 [characters](public/characters/) 开始。先改 `drawReceipt` 的标题、相片裁切和留白，生成一张 800 × 1620 的 PNG。需要预设场景时一并保留 [scenes](public/scenes/) 和 [服务端接口](server/index.js)。页面中的返回按钮指向根路径，迁移时记得改目的地。
 
-- 摄像头不可用时，捉迷藏模式使用预设背景。
-- 场景分析失败时，表情分析模式回退到室内场景。
-- 解忧 AI 请求失败或返回格式不符合 JSON 约定时，前端使用本地固定样例。
-- 前端会对高风险关键词先做本地判断，并显示安全提示，不继续普通娱乐化回复。
+| 能力 | 默认本地启动 | 启用服务端模型 |
+| --- | --- | --- |
+| 相片 | 保留照片，叠加暖色滤镜 | 识别室内、街景或花园，再从三张现有插画中匹配一张 |
+| 回信 | 用输入文字选择本地预写回应 | 将照片、文字和所选性格发给方舟，生成本次回应 |
+| 导出 | 浏览器绘制、下载 PNG | 同样在浏览器绘制 |
 
-这些降级策略用于保证演示流程可完成，不代表 AI 结果具备医疗诊断或心理咨询效力。
+想始终保留原片，可对照 [#2](https://github.com/Furinasd/Soul-Pet-Quest/pull/2) 的另一版交互。研究从文字到视觉参数的思路，可读[设计笔记](docs/TEXT-EMOTION-VISUAL-PARAMETER-PIPELINE.md)，其中也包含尚未实现的设想。
 
-## Vercel 部署
+## 模型与数据
 
-`vercel.json` 已配置：
+- 拍立得页面会向当前站点的 `/api/style-transfer` 和 `/api/vent-analysis` 提交照片或文字。已部署站点的服务配置可能与本机不同。
+- 本地默认不填密钥，两个接口用 HTTP 503 和 `mode: local` 告诉页面使用本地效果。需要模型时在根目录的 `.env.local` 设置服务端 `ARK_TOKEN`，可选 `ARK_MODEL`。不要将令牌放进前端或提交到 Git。
+- AR 识别在浏览器端完成，首次识别需要下载模型。浏览器本地存储记录本轮进度。Vercel 用 [api/index.js](api/index.js) 导出同一套 Express 服务，[vercel.json](vercel.json) 分流静态页面与 API。
 
-- `/api/*` → `api/index.js`
-- 其他路径 → `public/`
+## 验证
 
-部署时需要在 Vercel 项目环境变量中配置 `ARK_TOKEN`，并按需配置 `ARK_MODEL`。不要把令牌写进前端代码、静态资源或 Git 提交历史。
+`npm test` 检查两个入口、素材、NPC 对话、猜谜、结局和无密钥响应。`npm run test:browser` 在无相机、无模型配置下打通两条真实页面流程，并在 `output/` 留下实测图。可指定 `CHROME_PATH`，或执行 `npx playwright install chromium`。
 
-## 已知限制
-
-- COCO-SSD 和字体目前通过外部 CDN 加载，完全离线时捉迷藏模式的识别能力会受影响。
-- 当前没有用户账号、数据库、历史记录或服务端会话。
-- AI 输出依赖模型响应格式，服务端目前通过正则提取 JSON，生产环境建议进一步引入 schema 校验和超时/限流。
-- 视觉效果和交互以移动端浏览器为主要目标，桌面端体验需要继续适配。
-
-## 开发说明
-
-新增或修改功能时，优先保持以下边界：
-
-- `public/app.js` 负责捉迷藏模式的页面交互和识别流程。
-- `public/vent.js` 负责表情分析模式的输入、动画和结果渲染。
-- `server/index.js` 负责 API、模型调用和服务端降级。
-- `server/npcs.js` 负责可配置的 NPC 与剧情数据。
-
-情绪视觉参数的后续设计见 [`TEXT-EMOTION-VISUAL-PARAMETER-PIPELINE.md`](./TEXT-EMOTION-VISUAL-PARAMETER-PIPELINE.md)。
-
-## 免责声明
-
-本项目是创意互动体验原型。AI 生成的内容仅用于娱乐和情绪表达，不构成医疗、心理或其他专业建议。出现紧急安全风险时，请优先联系身边可信任的人和当地紧急服务。
+真机验收另看相机权限、竖屏物体框位置、弱网时的随机场景和真实模型回信。浏览器测试用合成的日落图，不会读取个人相册。

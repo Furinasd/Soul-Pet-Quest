@@ -6,7 +6,10 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-package-lock.json
+.env.*
+.claude/settings.local.json
+output/
+dist/
 
 # 编辑器配置
 .vscode/

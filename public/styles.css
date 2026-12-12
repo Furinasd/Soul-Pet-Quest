@@ -198,7 +198,8 @@ html, body {
 }
 .round-btn-group { display: flex; gap: 10px; }
 
-/* 左下提示卡 */
+/* 非交互提示不能挡住随机出现的居民和重扫按钮。 */
+.hint-card, #task-banner, #status-bar, .speech-bubble.closing { pointer-events: none; }
 .hint-card {
   position: fixed;
   top: 100px; left: 16px;
@@ -299,7 +300,7 @@ html, body {
   border: 3px solid #fff;
   border-radius: 22px;
   padding: 14px 18px 14px;
-  max-width: min(320px, 80vw);
+  width: min(320px, 80vw);
   min-width: 200px;
   box-shadow:
     0 6px 0 #ffc88a,
@@ -917,6 +918,10 @@ html, body {
   animation: bubblePop 0.4s cubic-bezier(.34,1.56,.64,1);
 }
 #task-banner.show { display: flex; }
+@media (max-width: 560px) {
+  #task-banner { top: 90px; left: 16px; max-width: none; }
+  body:has(#task-banner.show) .hint-card { display: none !important; }
+}
 #task-banner .tb-icon {
   font-size: 22px;
   filter: drop-shadow(0 2px 4px rgba(220,140,80,0.3));
